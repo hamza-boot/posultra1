@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/permissions.php';
 require_once __DIR__ . '/../includes/inventory_log.php';
@@ -11,10 +12,15 @@ if (!isset($_SESSION['user_id'])) {
 }
 require_permission('process_returns');
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    echo json_encode(['success' => false, 'message' => 'طريقة غير مسموحة']);
+    exit;
+}
+verify_csrf();
+
 $data = json_decode(file_get_contents('php://input'), true);
 $invoice_id = (int)($data['invoice_id'] ?? 0);
 $items = $data['items'] ?? [];
-$branch_id = (int)($data['branch_id'] ?? $_SESSION['branch_id'] ?? 1);
 $user_id = (int)$_SESSION['user_id'];
 
 if (!$invoice_id || empty($items)) {
@@ -23,6 +29,7 @@ if (!$invoice_id || empty($items)) {
 }
 
 try {
+    $branch_id = resolve_branch_id((int)($data['branch_id'] ?? 0));
     $pdo->beginTransaction();
     $return_number = 'RET-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
     $total_refund = 0.0;
@@ -88,6 +95,8 @@ try {
 
     $pdo->commit();
     echo json_encode(['success' => true, 'return_number' => $return_number, 'total_refund' => round($total_refund, 2)]);
+} catch (RuntimeException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 } catch (Exception $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     echo json_encode(['success' => false, 'message' => $e->getMessage()]);

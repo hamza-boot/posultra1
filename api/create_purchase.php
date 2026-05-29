@@ -1,7 +1,8 @@
 <?php
 // api/create_purchase.php — تسجيل فاتورة شراء وربط المخزون تلقائياً
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/permissions.php';
 require_once __DIR__ . '/../includes/inventory_log.php';
@@ -16,6 +17,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 require_permission('create_purchase_invoices');
+verify_csrf();
 
 $raw = file_get_contents('php://input');
 $data = json_decode($raw, true);
@@ -25,11 +27,11 @@ if (!$data || empty($data['items']) || empty($data['supplier_id'])) {
     exit;
 }
 
-$branch_id   = intval($data['branch_id'] ?? $_SESSION['branch_id'] ?? 1);
-$supplier_id = intval($data['supplier_id']);
-$items       = $data['items'];
-
 try {
+    $branch_id = resolve_branch_id((int)($data['branch_id'] ?? 0));
+    $supplier_id = intval($data['supplier_id']);
+    $items = $data['items'];
+
     $pdo->beginTransaction();
 
     $total_cost = 0.0;
@@ -107,6 +109,8 @@ try {
         'message' => 'تم تسجيل فاتورة الشراء وتحديث المخزون بنجاح',
         'purchase_id' => $purchase_id
     ]);
+} catch (RuntimeException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 } catch (Exception $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

@@ -1,1 +1,165 @@
-/* Main stylesheet */
+/* PosUltra1 — تحسينات الهاتف والشاشات الصغيرة */
+
+:root {
+  --bottom-nav-h: 4rem;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* منع تكبير iOS عند التركيز على حقول صغيرة */
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* شريط التنقل السفلي + منطقة آمنة للهواتف ذات النتوء */
+.bottom-nav {
+  padding-bottom: calc(0.5rem + var(--safe-bottom));
+  min-height: calc(var(--bottom-nav-h) + var(--safe-bottom));
+}
+
+body {
+  padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom));
+}
+
+@media (min-width: 769px) {
+  body {
+    padding-bottom: 0;
+  }
+}
+
+/* أزرار وعناصر لمس أكبر */
+@media (max-width: 768px) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  main header button,
+  .bottom-nav a {
+    min-height: 44px;
+  }
+}
+
+/* جداول قابلة للتمرير الأفقي */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.table-scroll table {
+  min-width: 640px;
+}
+
+@media (max-width: 768px) {
+  .table-scroll table {
+    min-width: 520px;
+  }
+
+  .table-scroll th,
+  .table-scroll td {
+    padding: 0.65rem 0.5rem;
+    white-space: nowrap;
+  }
+}
+
+/* قائمة الجوال المنزلقة */
+.mobile-drawer-backdrop {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+
+.mobile-drawer-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.mobile-drawer-panel {
+  transform: translateX(100%);
+  transition: transform 0.28s ease;
+}
+
+.mobile-drawer-panel.open {
+  transform: translateX(0);
+}
+
+/* كاشير — بطاقات السلة على الهاتف */
+@media (max-width: 1023px) {
+  .pos-cart-desktop {
+    display: none !important;
+  }
+
+  .pos-cart-mobile {
+    display: block !important;
+  }
+
+  .pos-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .pos-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pos-cart-mobile {
+    display: none !important;
+  }
+}
+
+.pos-cart-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: #fff;
+}
+
+/* نوافذ منبثقة على الهاتف */
+@media (max-width: 768px) {
+  .modal-mobile-full {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .modal-mobile-full > div {
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 1rem 1rem 0 0 !important;
+    max-height: 92vh !important;
+  }
+}
+
+/* تقليل الحشو على الشاشات الصغيرة */
+@media (max-width: 768px) {
+  main .flex-1.overflow-y-auto {
+    padding: 0.75rem !important;
+  }
+
+  main header {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+/* عناصر تظهر على الهاتف فقط */
+.mobile-only {
+  display: flex;
+}
+
+@media (min-width: 769px) {
+  .mobile-only {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .hide-on-mobile {
+    display: none !important;
+  }
+}

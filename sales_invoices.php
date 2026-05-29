@@ -1,12 +1,30 @@
 <?php
 // sales_invoices.php
-require_once 'config/db.php';
+require_once __DIR__ . '/includes/security.php';
+init_secure_session();
+require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/permissions.php';
 
 // نقطة اتصال مضمنة (Embedded API) لجلب تفاصيل الفاتورة
 if (isset($_GET['action']) && $_GET['action'] === 'get_details' && isset($_GET['invoice_id'])) {
     header('Content-Type: application/json; charset=utf-8');
+    if (!isset($_SESSION['user_id'])) {
+        echo json_encode(['success' => false, 'message' => 'غير مسجل']);
+        exit;
+    }
+    if (!user_can('view_sales_invoices')) {
+        echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+        exit;
+    }
     $invoice_id = intval($_GET['invoice_id']);
     try {
+        $chk = $pdo->prepare('SELECT branch_id FROM sales_invoices WHERE id = ?');
+        $chk->execute([$invoice_id]);
+        $branchId = (int)$chk->fetchColumn();
+        if (!$branchId || !user_can_access_branch($branchId)) {
+            echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+            exit;
+        }
         $stmt = $pdo->prepare("SELECT p.name, p.barcode, sii.quantity, sii.selling_price 
                                FROM sales_invoice_items sii 
                                JOIN products p ON sii.product_id = p.id 
@@ -15,7 +33,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_details' && isset($_GET['
         $items = $stmt->fetchAll();
         echo json_encode(['success' => true, 'data' => $items]);
     } catch (\Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        echo json_encode(['success' => false, 'message' => 'حدث خطأ']);
     }
     exit;
 }
@@ -74,7 +92,7 @@ try {
 
     <!-- جدول عرض الفواتير -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-scroll">
             <table class="w-full text-right border-collapse text-sm">
                 <thead>
                     <tr class="bg-gray-100 text-gray-600 font-bold border-b">

@@ -1,18 +1,22 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/permissions.php';
 require_once __DIR__ . '/../includes/inventory_log.php';
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['status' => 'error', 'message' => 'يجب تسجيل الدخول']);
     exit;
 }
+require_permission('use_pos');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['status' => 'error', 'message' => 'طريقة غير مسموحة']);
     exit;
 }
+verify_csrf();
 
 $raw = file_get_contents('php://input');
 $data = $GLOBALS['offline_sync_payload'] ?? json_decode($raw, true);
@@ -25,7 +29,7 @@ if (!$data || empty($data['items'])) {
     exit;
 }
 
-$branch_id = (int)($data['branch_id'] ?? $_SESSION['branch_id'] ?? 1);
+$branch_id = resolve_branch_id((int)($data['branch_id'] ?? 0));
 $user_id = (int)$_SESSION['user_id'];
 $client_id = $data['client_id'] ?? null;
 $payment_method = $data['payment_method'] ?? 'نقد';
@@ -115,12 +119,31 @@ try {
 
     $pdo->commit();
 
+    // تحديث الأرشيف تلقائياً بعد كل بيع
+    try {
+        require_once __DIR__ . '/../includes/archive_helper.php';
+        add_to_archive_records($pdo, $invoice_id);
+        $st_date = $pdo->prepare('SELECT created_at FROM sales_invoices WHERE id = ?');
+        $st_date->execute([$invoice_id]);
+        $created_at = $st_date->fetchColumn();
+        if ($created_at) {
+            trigger_archive_update($pdo, $created_at);
+        }
+        check_and_generate_archives($pdo);
+    } catch (Exception $arch_err) {
+        if (getenv('POS_DEBUG')) {
+            error_log('Archive Error: ' . $arch_err->getMessage());
+        }
+    }
+
     echo json_encode([
         'status' => 'success',
         'invoice_id' => $invoice_id,
         'invoice_number' => $invoice_number,
         'net_amount' => $net_amount,
     ]);
+} catch (RuntimeException $e) {
+    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
 } catch (Exception $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);

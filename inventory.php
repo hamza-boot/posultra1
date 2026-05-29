@@ -28,7 +28,7 @@ if ($_SESSION['role'] === 'admin' && empty($_SESSION['branch_id'])) {
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-scroll">
             <table class="w-full text-right border-collapse text-sm">
                 <thead>
                     <tr class="bg-gray-100 text-gray-600 font-bold border-b">

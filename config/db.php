@@ -18,7 +18,7 @@ try {
     $pdo = new PDO($dsn, $user, $password, $options);
     require_once __DIR__ . '/upgrade.php';
 } catch (\PDOException $e) {
-    // في حال فشل الاتصال، سيظهر لك السبب بوضوح
-    die("فشل الاتصال بقاعدة البيانات: " . $e->getMessage());
+    error_log('PosUltra DB: ' . $e->getMessage());
+    die('فشل الاتصال بقاعدة البيانات. تواصل مع مدير النظام.');
 }
 ?>

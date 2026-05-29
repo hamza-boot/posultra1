@@ -1,13 +1,16 @@
 <?php
 /** مزامنة مبيعات محفوظة محلياً عند عودة الاتصال */
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/permissions.php';
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['status' => 'error', 'message' => 'غير مسجل']);
     exit;
 }
+require_permission('use_pos');
 
 $raw = file_get_contents('php://input');
 $data = json_decode($raw, true);

@@ -1,19 +1,34 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['success' => false, 'message' => 'يجب تسجيل الدخول']);
+    exit;
+}
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/permissions.php';
 
-$branch_id = (int)($_GET['branch_id'] ?? $_POST['branch_id'] ?? $_SESSION['branch_id'] ?? 1);
+try {
+    $branch_id = resolve_branch_id((int)($_GET['branch_id'] ?? $_POST['branch_id'] ?? 0));
+} catch (RuntimeException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (!user_can('use_pos')) {
+        echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+        exit;
+    }
     $stmt = $pdo->prepare('SELECT * FROM quick_sale_buttons WHERE branch_id = ? ORDER BY sort_order, id');
     $stmt->execute([$branch_id]);
     echo json_encode(['success' => true, 'data' => $stmt->fetchAll()]);
     exit;
 }
 
-require_once __DIR__ . '/../config/permissions.php';
 require_permission('manage_quick_buttons');
+verify_csrf();
 
 $body = json_decode(file_get_contents('php://input'), true);
 $action = $body['action'] ?? '';

@@ -1,13 +1,22 @@
 <?php
 // api/get_inventory.php
 header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['success' => false, 'message' => 'يجب تسجيل الدخول']);
+    exit;
+}
 require_once __DIR__ . '/../config/db.php';
-
-// جلب رقم الفرع (افتراضياً 1) وكلمة البحث من طلب الـ GET
-$branch_id = isset($_GET['branch_id']) ? intval($_GET['branch_id']) : 1;
-$search = isset($_GET['search']) ? trim($_GET['search']) : '';
+require_once __DIR__ . '/../config/permissions.php';
+if (!user_can('view_inventory') && !user_can('use_pos')) {
+    echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+    exit;
+}
 
 try {
+    $branch_id = resolve_branch_id(isset($_GET['branch_id']) ? (int)$_GET['branch_id'] : null);
+    $search = isset($_GET['search']) ? trim($_GET['search']) : '';
     // 1. بناء الاستعلام لربط المنتجات بمخزن الفرع المحدد
     $query = "SELECT p.id, p.barcode, p.name, p.category, p.wholesale_price, p.retail_price, p.safety_limit,
                      COALESCE(bi.quantity, 0) AS quantity, COALESCE(bi.cost_price, 0) AS cost_price
@@ -70,7 +79,10 @@ try {
     // إرسال البيانات بنجاح
     echo json_encode(['success' => true, 'data' => $result]);
 
+} catch (RuntimeException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 } catch (\PDOException $e) {
-    echo json_encode(['success' => false, 'message' => 'خطأ في جلب البيانات: ' . $e->getMessage()]);
+    error_log('get_inventory: ' . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'خطأ في جلب البيانات']);
 }
 ?>

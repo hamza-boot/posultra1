@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/permissions.php';
 require_once __DIR__ . '/../includes/inventory_log.php';
@@ -9,10 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'طريقة غير مسموحة']);
     exit;
 }
+require_csrf_for_post();
 require_permission('edit_inventory');
 
+try {
 $product_id = (int)($_POST['product_id'] ?? 0);
-$branch_id = (int)($_POST['branch_id'] ?? $_SESSION['branch_id'] ?? 1);
+$branch_id = resolve_branch_id((int)($_POST['branch_id'] ?? 0));
 $name = trim($_POST['name'] ?? '');
 $barcode = trim($_POST['barcode'] ?? '');
 $category = trim($_POST['category'] ?? '');
@@ -28,7 +31,6 @@ if ($product_id <= 0 || $name === '' || $barcode === '') {
     exit;
 }
 
-try {
     $pdo->beginTransaction();
 
     $dup = $pdo->prepare('SELECT id FROM products WHERE barcode = ? AND id != ?');
@@ -61,6 +63,8 @@ try {
 
     $pdo->commit();
     echo json_encode(['success' => true, 'message' => 'تم تحديث المنتج']);
+} catch (RuntimeException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 } catch (Exception $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     echo json_encode(['success' => false, 'message' => $e->getMessage()]);

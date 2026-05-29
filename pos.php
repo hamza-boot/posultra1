@@ -14,8 +14,9 @@ if (!user_can('use_pos')) exit;
             </div>
 
             <!-- جدول المنتجات المضافة داخل السلة -->
-            <div class="flex-1 overflow-y-auto p-2">
-                <table class="w-full text-right border-collapse">
+            <div class="flex-1 overflow-y-auto p-2 pos-cart-desktop">
+                <div class="table-scroll">
+                <table class="w-full text-right border-collapse pos-cart-table">
                     <thead>
                         <tr class="bg-gray-100 text-gray-600 text-xs border-b">
                             <th class="py-2 px-2">المنتج</th>
@@ -36,6 +37,14 @@ if (!user_can('use_pos')) exit;
                         </tr>
                     </tbody>
                 </table>
+                </div>
+            </div>
+            <!-- عرض بطاقات السلة على الهاتف -->
+            <div id="cart-mobile-list" class="flex-1 overflow-y-auto p-2 pos-cart-mobile hidden">
+                <div id="cart-mobile-empty" class="text-center py-10 text-gray-400">
+                    <i class="fa-solid fa-basket-shopping text-4xl mb-2 block"></i>
+                    السلة فارغة — امسح باركوداً أو اختر منتجاً
+                </div>
             </div>
 
             <!-- ملخص الفاتورة والدفع -->
@@ -99,14 +108,14 @@ if (!user_can('use_pos')) exit;
             <!-- قائمة عرض سريعة للمنتجات الأكثر مبيعاً أو المتوفرة لتسهيل اللمس والضغط -->
             <div class="flex-1 overflow-y-auto p-3">
                 <h3 class="text-xs font-bold text-gray-500 mb-2">أزرار بيع سريع</h3>
-                <div id="quick-buttons-grid" class="grid grid-cols-3 gap-2 mb-4"></div>
+                <div id="quick-buttons-grid" class="grid grid-cols-3 gap-2 mb-4 pos-quick-grid"></div>
                 <h3 class="text-xs font-bold text-gray-500 mb-2">منتجات / بحث بالاسم</h3>
-                <div id="fast-products-grid" class="grid grid-cols-2 gap-2"></div>
+                <div id="fast-products-grid" class="grid grid-cols-2 gap-2 pos-products-grid"></div>
             </div>
         </section>
 </div>
 
-<div id="quick-manage-modal" class="fixed inset-0 bg-black/50 hidden justify-center items-center z-50 p-4">
+<div id="quick-manage-modal" class="fixed inset-0 bg-black/50 hidden justify-center items-center z-50 p-4 modal-mobile-full">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[85vh] overflow-hidden flex flex-col">
         <div class="bg-amber-500 text-white px-4 py-3 flex justify-between items-center">
             <h3 class="font-bold">أزرار البيع السريع</h3>

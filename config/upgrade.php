@@ -1,6 +1,5 @@
 <?php
-/** ترقية قاعدة البيانات — تُشغَّل تلقائياً مرة واحدة */
-require_once __DIR__ . '/db.php';
+/** ترقية قاعدة البيانات — تُشغَّل تلقائياً من config/db.php */
 
 function column_exists(PDO $pdo, string $table, string $column): bool {
     $stmt = $pdo->prepare(
@@ -113,6 +112,73 @@ function run_upgrade(PDO $pdo): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS archive_records (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            date DATE NOT NULL,
+            branch_name VARCHAR(100) NOT NULL,
+            invoice_number VARCHAR(50) NOT NULL,
+            product_name VARCHAR(255) NOT NULL,
+            quantity INT NOT NULL,
+            purchase_price DECIMAL(10,2) NOT NULL,
+            selling_price DECIMAL(10,2) NOT NULL,
+            profit_per_transaction DECIMAL(10,2) NOT NULL,
+            payment_method VARCHAR(50) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_archive_date (date),
+            INDEX idx_archive_product (product_name)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS daily_archives (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            archive_date DATE NOT NULL UNIQUE,
+            total_sales DECIMAL(12,2) NOT NULL,
+            invoice_count INT NOT NULL,
+            average_invoice_value DECIMAL(10,2) NOT NULL,
+            net_profit DECIMAL(12,2) NOT NULL,
+            sales_branch_1 DECIMAL(12,2) DEFAULT 0,
+            sales_branch_2 DECIMAL(12,2) DEFAULT 0,
+            sales_branch_3 DECIMAL(12,2) DEFAULT 0,
+            products_sold_json JSON NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS monthly_archives (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            archive_month VARCHAR(7) NOT NULL UNIQUE,
+            total_sales DECIMAL(12,2) NOT NULL,
+            net_profit DECIMAL(12,2) NOT NULL,
+            growth_rate_percent DECIMAL(6,2) NOT NULL,
+            top_products_qty_json JSON NOT NULL,
+            top_products_rev_json JSON NOT NULL,
+            worst_products_json JSON NOT NULL,
+            daily_average DECIMAL(10,2) NOT NULL,
+            best_branch_name VARCHAR(100) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS annual_archives (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            archive_year INT NOT NULL UNIQUE,
+            total_sales DECIMAL(12,2) NOT NULL,
+            net_profit DECIMAL(12,2) NOT NULL,
+            growth_rate_percent DECIMAL(6,2) NOT NULL,
+            best_month VARCHAR(7) NOT NULL,
+            worst_month VARCHAR(7) NOT NULL,
+            top_products_json JSON NOT NULL,
+            sales_branch_1 DECIMAL(12,2) DEFAULT 0,
+            sales_branch_2 DECIMAL(12,2) DEFAULT 0,
+            sales_branch_3 DECIMAL(12,2) DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+
     if (!column_exists($pdo, 'sales_invoices', 'payment_method')) {
         $pdo->exec("ALTER TABLE sales_invoices ADD COLUMN payment_method VARCHAR(30) NOT NULL DEFAULT 'نقد' AFTER profit");
     }
@@ -138,6 +204,9 @@ function run_upgrade(PDO $pdo): void {
             }
         }
     }
+
+    require_once __DIR__ . '/../includes/security.php';
+    migrate_password_hashes($pdo);
 }
 
 try {

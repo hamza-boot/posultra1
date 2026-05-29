@@ -134,19 +134,25 @@ const OfflineStore = (() => {
     },
 
     updateStatusBadge() {
-      const el = document.getElementById('offline-status-badge');
-      if (!el) return;
       const q = lsGet(QUEUE_KEY, []);
+      let className, html;
       if (!navigator.onLine) {
-        el.className = 'text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
-        el.innerHTML = '<i class="fa-solid fa-wifi-slash ml-1"></i> دون اتصال';
+        className = 'text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+        html = '<i class="fa-solid fa-wifi-slash ml-1"></i> دون اتصال';
       } else if (q.length > 0) {
-        el.className = 'text-xs px-2 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200';
-        el.innerHTML = `<i class="fa-solid fa-cloud-arrow-up ml-1"></i> ${q.length} بانتظار المزامنة`;
+        className = 'text-xs px-2 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200';
+        html = `<i class="fa-solid fa-cloud-arrow-up ml-1"></i> ${q.length} بانتظار المزامنة`;
       } else {
-        el.className = 'text-xs px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100';
-        el.innerHTML = '<i class="fa-solid fa-circle ml-1 text-green-500 text-[8px]"></i> متصل';
+        className = 'text-xs px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100';
+        html = '<i class="fa-solid fa-circle ml-1 text-green-500 text-[8px]"></i> متصل';
       }
+      ['offline-status-badge', 'offline-status-badge-mobile'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.className = className;
+          el.innerHTML = html;
+        }
+      });
     },
   };
 })();

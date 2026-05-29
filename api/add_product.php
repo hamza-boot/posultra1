@@ -1,11 +1,19 @@
 <?php
 // api/add_product.php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['success' => false, 'message' => 'يجب تسجيل الدخول']);
+    exit;
+}
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/permissions.php';
+require_permission('add_products');
 require_once __DIR__ . '/../includes/inventory_log.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf_for_post();
     
     $barcode         = trim($_POST['barcode']);
     $name            = trim($_POST['name']);
@@ -15,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $retail_price    = floatval($_POST['retail_price']);
     $safety_limit    = intval($_POST['safety_limit']);
     
-    $branch_id       = intval($_POST['branch_id']); 
+    $branch_id = resolve_branch_id((int)($_POST['branch_id'] ?? 0));
     $quantity        = intval($_POST['quantity']);   
     $cost_price      = floatval($_POST['cost_price']); 
 
@@ -60,7 +68,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } catch (\PDOException $e) {
         $pdo->rollBack();
-        echo json_encode(['success' => false, 'message' => 'حدث خطأ أثناء الحفظ: ' . $e->getMessage()]);
+        error_log('add_product: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'حدث خطأ أثناء الحفظ']);
+    } catch (RuntimeException $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
 } else {
     echo json_encode(['success' => false, 'message' => 'طريقة الطلب غير مسموح بها']);

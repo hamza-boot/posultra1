@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/permissions.php';
 
@@ -28,6 +29,7 @@ try {
     }
 
     if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        require_csrf_for_post();
         $id = (int)($_POST['id'] ?? 0);
         $username = trim($_POST['username'] ?? '');
         $password = trim($_POST['password'] ?? '');
@@ -41,8 +43,9 @@ try {
 
         if ($id > 0) {
             if ($password !== '') {
+                $hashed = password_hash($password, PASSWORD_DEFAULT);
                 $pdo->prepare('UPDATE users SET username=?, password=?, role=?, branch_id=? WHERE id=?')
-                    ->execute([$username, $password, $role, $branch_id, $id]);
+                    ->execute([$username, $hashed, $role, $branch_id, $id]);
             } else {
                 $pdo->prepare('UPDATE users SET username=?, role=?, branch_id=? WHERE id=?')
                     ->execute([$username, $role, $branch_id, $id]);
@@ -50,8 +53,9 @@ try {
             $uid = $id;
         } else {
             if ($password === '') throw new Exception('كلمة المرور مطلوبة');
+            $hashed = password_hash($password, PASSWORD_DEFAULT);
             $pdo->prepare('INSERT INTO users (username, password, role, branch_id) VALUES (?,?,?,?)')
-                ->execute([$username, $password, $role, $branch_id]);
+                ->execute([$username, $hashed, $role, $branch_id]);
             $uid = (int)$pdo->lastInsertId();
         }
 
@@ -68,6 +72,7 @@ try {
     }
 
     if ($action === 'delete' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        require_csrf_for_post();
         $id = (int)($_POST['id'] ?? 0);
         if ($id === (int)$_SESSION['user_id']) throw new Exception('لا يمكن حذف حسابك');
         $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);

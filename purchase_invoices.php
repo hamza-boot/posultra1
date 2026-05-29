@@ -1,11 +1,29 @@
 <?php
 // purchase_invoices.php — فواتير المشتريات والربط التلقائي بالمخزون
-require_once 'config/db.php';
+require_once __DIR__ . '/includes/security.php';
+init_secure_session();
+require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/permissions.php';
 
 if (isset($_GET['action']) && $_GET['action'] === 'get_details' && isset($_GET['purchase_id'])) {
     header('Content-Type: application/json; charset=utf-8');
+    if (!isset($_SESSION['user_id'])) {
+        echo json_encode(['success' => false, 'message' => 'غير مسجل']);
+        exit;
+    }
+    if (!user_can('view_purchase_invoices')) {
+        echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+        exit;
+    }
     $purchase_id = intval($_GET['purchase_id']);
     try {
+        $chk = $pdo->prepare('SELECT branch_id FROM purchase_invoices WHERE id = ?');
+        $chk->execute([$purchase_id]);
+        $branchId = (int)$chk->fetchColumn();
+        if (!$branchId || !user_can_access_branch($branchId)) {
+            echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+            exit;
+        }
         $stmt = $pdo->prepare(
             "SELECT p.name, p.barcode, pii.quantity, pii.cost_price
              FROM purchase_invoice_items pii
@@ -15,7 +33,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_details' && isset($_GET['
         $stmt->execute([$purchase_id]);
         echo json_encode(['success' => true, 'data' => $stmt->fetchAll()]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        echo json_encode(['success' => false, 'message' => 'حدث خطأ']);
     }
     exit;
 }
@@ -83,7 +101,7 @@ try {
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-scroll">
             <table class="w-full text-right border-collapse text-sm">
                 <thead>
                     <tr class="bg-gray-100 text-gray-600 font-bold border-b">
@@ -131,7 +149,7 @@ try {
             <h3 class="font-bold">تفاصيل فاتورة: <span id="modalPurchaseNum" class="font-mono text-emerald-200"></span></h3>
             <button onclick="closeDetailsModal()" class="text-2xl hover:text-gray-300">&times;</button>
         </div>
-        <div class="p-6 overflow-x-auto">
+        <div class="p-6 overflow-x-auto table-scroll">
             <table class="w-full text-right text-sm">
                 <thead>
                     <tr class="bg-gray-100 font-bold border-b">
@@ -180,7 +198,7 @@ try {
                     <span class="text-sm font-bold text-gray-600">بنود الفاتورة (امسح الباركود أو أدخله يدوياً)</span>
                     <button type="button" onclick="addPurchaseLine()" class="text-blue-600 text-sm font-bold hover:underline">+ إضافة سطر</button>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-scroll">
                     <table class="w-full text-sm text-right">
                         <thead class="bg-gray-100 text-gray-600">
                             <tr>

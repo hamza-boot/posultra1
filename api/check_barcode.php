@@ -1,7 +1,19 @@
 <?php
 // api/check_barcode.php
 header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/permissions.php';
+
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['status' => 'error', 'exists' => false, 'error' => 'يجب تسجيل الدخول']);
+    exit;
+}
+if (!user_can('use_pos') && !user_can('view_inventory')) {
+    echo json_encode(['status' => 'error', 'exists' => false, 'error' => 'غير مصرح']);
+    exit;
+}
 
 if (isset($_GET['barcode'])) {
     $barcode = trim($_GET['barcode']);

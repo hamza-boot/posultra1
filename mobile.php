@@ -46,6 +46,7 @@ try {
     <?php endif; ?>
     <div class="grid grid-cols-2 gap-2">
         <?php if (user_can('use_pos')): ?><a href="pos.php" class="bg-blue-600 text-white p-3 rounded-xl text-center text-sm font-bold">كاشير</a><?php endif; ?>
+        <?php if (user_can('view_dashboard')): ?><a href="archive.php" class="bg-white border p-3 rounded-xl text-center text-sm font-bold">أرشيف</a><?php endif; ?>
         <?php if (user_can('view_dashboard')): ?><a href="index.php" class="bg-white border p-3 rounded-xl text-center text-sm font-bold">تقارير كاملة</a><?php endif; ?>
         <?php if (user_can('view_inventory')): ?><a href="inventory.php" class="bg-white border p-3 rounded-xl text-center text-sm font-bold">مخزون</a><?php endif; ?>
         <?php if (user_can('view_sales_invoices')): ?><a href="sales_invoices.php" class="bg-white border p-3 rounded-xl text-center text-sm font-bold">فواتير</a><?php endif; ?>

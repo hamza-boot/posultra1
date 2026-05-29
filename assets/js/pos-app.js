@@ -86,6 +86,7 @@ function renderCart() {
     document.getElementById('total-items-count').innerText = '0';
     calculateChange();
     persistCart();
+    renderCartMobile();
     return;
   }
   emptyRow.style.display = 'none';
@@ -100,12 +101,12 @@ function renderCart() {
       <td class="text-center">${item.price.toFixed(2)}</td>
       <td class="text-center"><input type="number" min="0" step="0.01" value="${(item.line_discount||0).toFixed(2)}" onchange="updateLineDiscount(${item.id},this.value)" class="w-14 border rounded text-xs text-center" title="خصم السطر"></td>
       <td class="text-center">
-        <button onclick="updateQuantity(${item.id},${item.quantity-1})" class="px-1 bg-gray-200 rounded">-</button>
-        <input type="number" value="${item.quantity}" onchange="updateQuantity(${item.id},this.value)" class="w-10 text-center border rounded mx-0.5">
-        <button onclick="updateQuantity(${item.id},${item.quantity+1})" class="px-1 bg-gray-200 rounded">+</button>
+        <button type="button" onclick="updateQuantity(${item.id},${item.quantity-1})" class="px-2 py-1 bg-gray-200 rounded touch-target">-</button>
+        <input type="number" value="${item.quantity}" onchange="updateQuantity(${item.id},this.value)" class="w-12 text-center border rounded mx-0.5">
+        <button type="button" onclick="updateQuantity(${item.id},${item.quantity+1})" class="px-2 py-1 bg-gray-200 rounded touch-target">+</button>
       </td>
       <td class="text-center font-bold text-blue-600">${line.toFixed(2)}</td>
-      <td class="text-center"><button onclick="removeFromCart(${item.id})" class="text-red-500"><i class="fa-solid fa-xmark"></i></button></td>`;
+      <td class="text-center"><button type="button" onclick="removeFromCart(${item.id})" class="text-red-500 touch-target"><i class="fa-solid fa-xmark"></i></button></td>`;
     tbody.appendChild(tr);
   });
   document.getElementById('cart-subtotal').innerText = cartSubtotal().toFixed(2);
@@ -113,6 +114,47 @@ function renderCart() {
   document.getElementById('total-items-count').innerText = count;
   calculateChange();
   persistCart();
+  renderCartMobile();
+}
+
+/** عرض السلة كبطاقات على الهاتف */
+function renderCartMobile() {
+  const wrap = document.getElementById('cart-mobile-list');
+  const emptyEl = document.getElementById('cart-mobile-empty');
+  if (!wrap) return;
+  wrap.querySelectorAll('.pos-cart-card').forEach((el) => el.remove());
+  if (!cart.length) {
+    if (emptyEl) emptyEl.style.display = '';
+    return;
+  }
+  if (emptyEl) emptyEl.style.display = 'none';
+  cart.forEach((item) => {
+    const line = item.price * item.quantity - (item.line_discount || 0);
+    const card = document.createElement('div');
+    card.className = 'pos-cart-card';
+    card.innerHTML = `
+      <div class="flex justify-between items-start gap-2 mb-2">
+        <div class="min-w-0">
+          <div class="font-bold text-gray-800 truncate">${item.name}</div>
+          <div class="text-xs font-mono text-gray-400">${item.barcode}</div>
+        </div>
+        <button type="button" onclick="removeFromCart(${item.id})" class="text-red-500 shrink-0 touch-target"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+        <div><span class="text-gray-500 text-xs">السعر</span><div class="font-bold">${item.price.toFixed(2)} د.م</div></div>
+        <div><span class="text-gray-500 text-xs">المجموع</span><div class="font-bold text-blue-600">${line.toFixed(2)} د.م</div></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs text-gray-500">خصم:</label>
+        <input type="number" min="0" step="0.01" value="${(item.line_discount||0).toFixed(2)}" onchange="updateLineDiscount(${item.id},this.value)" class="w-20 border rounded p-1.5 text-center">
+        <div class="flex items-center gap-1 mr-auto">
+          <button type="button" onclick="updateQuantity(${item.id},${item.quantity-1})" class="w-10 h-10 bg-gray-200 rounded-lg font-bold touch-target">-</button>
+          <input type="number" value="${item.quantity}" onchange="updateQuantity(${item.id},this.value)" class="w-12 text-center border rounded p-1.5">
+          <button type="button" onclick="updateQuantity(${item.id},${item.quantity+1})" class="w-10 h-10 bg-gray-200 rounded-lg font-bold touch-target">+</button>
+        </div>
+      </div>`;
+    wrap.appendChild(card);
+  });
 }
 
 function calculateChange() {
@@ -178,7 +220,7 @@ async function loadQuickButtons() {
       b.style.background = btn.color || '#2563eb';
       b.textContent = btn.label;
       b.onclick = () => {
-        if (btn.product_id && btn.barcode) {
+        if (btn.barcode) {
           fetchProductByBarcode(btn.barcode);
         }
       };

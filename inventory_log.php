@@ -29,7 +29,7 @@ $logs = $stmt->fetchAll();
             <button class="bg-slate-700 text-white px-3 py-1.5 rounded-lg text-sm">بحث</button>
         </form>
     </div>
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto table-scroll">
         <table class="w-full text-sm text-right">
             <thead class="bg-gray-100 font-bold">
                 <tr>

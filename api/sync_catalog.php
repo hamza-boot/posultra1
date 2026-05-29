@@ -1,7 +1,17 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-session_start();
+require_once __DIR__ . '/../includes/security.php';
+init_secure_session();
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['success' => false, 'message' => 'يجب تسجيل الدخول']);
+    exit;
+}
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/permissions.php';
+if (!user_can('use_pos') && !user_can('view_inventory')) {
+    echo json_encode(['success' => false, 'message' => 'غير مصرح']);
+    exit;
+}
 require_once __DIR__ . '/../includes/inventory_log.php';
 
 $branch_id = (int)($_GET['branch_id'] ?? $_SESSION['branch_id'] ?? 1);

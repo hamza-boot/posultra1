@@ -44,24 +44,6 @@ if ($search !== '') {
 <script>
 const branchId = <?php echo $branch_id; ?>;
 const invoiceItems = {};
-
-<?php if (!empty($invoices)): foreach ($invoices as $inv): ?>
-fetch(`sales_invoices.php?action=get_details&invoice_id=<?php echo $inv['id']; ?>`)
-  .then(r=>r.json()).then(res=>{
-    if(!res.success) return;
-    invoiceItems[<?php echo $inv['id']; ?>] = res.data;
-    const el = document.getElementById('items-<?php echo $inv['id']; ?>');
-    el.innerHTML = res.data.map(it => `
-      <label class="flex items-center gap-2 border-b py-2">
-        <input type="checkbox" class="ret-chk" data-pid="${it.barcode}" value="${it.quantity}" data-name="${it.name}">
-        <span class="flex-1">${it.name} (${it.barcode})</span>
-        <input type="number" min="1" max="${it.quantity}" value="${it.quantity}" class="ret-qty w-16 border rounded text-center" data-price="${it.selling_price}">
-        <span>${parseFloat(it.selling_price).toFixed(2)} د.م</span>
-      </label>`).join('');
-    // fix product id - need product_id from API
-  });
-<?php endforeach; endif; ?>
-
 // Enhanced load with product_id
 <?php if (!empty($invoices)): ?>
 document.addEventListener('DOMContentLoaded', () => {

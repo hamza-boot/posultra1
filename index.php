@@ -163,7 +163,7 @@ try {
             <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
                 <h3 class="font-bold text-gray-800"><i class="fa-solid fa-chart-bar text-blue-600 ml-2"></i>التقرير اليومي الصادر (آخر 10 أيام)</h3>
             </div>
-            <div class="flex-1 overflow-x-auto">
+            <div class="flex-1 overflow-x-auto table-scroll">
                 <table class="w-full text-right border-collapse text-sm">
                     <thead>
                         <tr class="bg-gray-100 text-gray-600 font-bold border-b">
@@ -201,7 +201,7 @@ try {
             <div class="p-5 border-b border-gray-100 bg-gray-50/50">
                 <h3 class="font-bold text-gray-800"><i class="fa-solid fa-fire text-amber-500 ml-2"></i>المنتجات الأكثر مبيعاً</h3>
             </div>
-            <div class="flex-1 overflow-x-auto">
+            <div class="flex-1 overflow-x-auto table-scroll">
                 <table class="w-full text-right border-collapse text-sm">
                     <thead>
                         <tr class="bg-gray-100 text-gray-600 font-bold border-b">
@@ -243,7 +243,7 @@ try {
             <button type="button" id="btn-arch-year" onclick="setArchiveView('year_months')" class="archive-tab px-4 py-2 rounded-xl text-sm font-bold border-2 border-gray-200 text-gray-700 hover:border-blue-400">السنة</button>
         </div>
         <p id="archive-title" class="text-sm text-gray-500 mb-2"></p>
-        <div id="archive-table" class="overflow-x-auto text-sm"></div>
+        <div id="archive-table" class="overflow-x-auto table-scroll text-sm"></div>
         <div id="archive-detail" class="hidden mt-4 border-t pt-4"></div>
     </div>
 </div>

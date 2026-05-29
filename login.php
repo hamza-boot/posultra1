@@ -1,7 +1,8 @@
 <?php
 // login.php
-session_start();
-require_once 'config/db.php';
+require_once __DIR__ . '/includes/security.php';
+init_secure_session();
+require_once __DIR__ . '/config/db.php';
 
 // إذا كان المستخدم مسجلاً دخوله بالفعل، نقوم بإعادة توجيهه للمكان المناسب
 if (isset($_SESSION['user_id'])) {
@@ -22,8 +23,13 @@ if (isset($_SESSION['user_id'])) {
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+
+    if (!login_rate_limit_ok()) {
+        $error = 'محاولات كثيرة. انتظر 5 دقائق ثم حاول مجدداً.';
+    } else {
     $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
+    $password = $_POST['password'];
 
     if (!empty($username) && !empty($password)) {
         try {
@@ -32,30 +38,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$username]);
             $user = $stmt->fetch();
 
-            if ($user && $password === $user['password']) {
-                require_once __DIR__ . '/config/permissions.php';
-                $_SESSION['user_id']   = $user['id'];
-                $_SESSION['username']  = $user['username'];
-                $_SESSION['role']      = $user['role'];
-                $_SESSION['branch_id'] = $user['branch_id'] ?? 1;
-                $_SESSION['permissions'] = load_user_permissions($pdo, (int)$user['id']);
-
-                if (in_array('view_dashboard', $_SESSION['permissions'], true)) {
-                    header('Location: mobile.php');
-                } elseif (in_array('use_pos', $_SESSION['permissions'], true)) {
-                    header('Location: pos.php');
+            if ($user) {
+                $is_match = false;
+                if (strpos($user['password'], '$2y$') === 0) {
+                    $is_match = password_verify($password, $user['password']);
                 } else {
-                    header('Location: inventory.php');
+                    $is_match = ($password === $user['password']);
                 }
-                exit;
+
+                if ($is_match) {
+                    require_once __DIR__ . '/config/permissions.php';
+                    if (strpos($user['password'], '$2y$') !== 0 && strpos($user['password'], '$argon2') !== 0) {
+                        $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')
+                            ->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+                    }
+                    session_regenerate_id(true);
+                    login_clear_attempts();
+                    $_SESSION['user_id']   = $user['id'];
+                    $_SESSION['username']  = $user['username'];
+                    $_SESSION['role']      = $user['role'];
+                    $_SESSION['branch_id'] = $user['branch_id'] ?? 1;
+                    $_SESSION['permissions'] = load_user_permissions($pdo, (int)$user['id']);
+
+                    if (in_array('view_dashboard', $_SESSION['permissions'], true)) {
+                        header('Location: mobile.php');
+                    } elseif (in_array('use_pos', $_SESSION['permissions'], true)) {
+                        header('Location: pos.php');
+                    } else {
+                        header('Location: inventory.php');
+                    }
+                    exit;
+                } else {
+                    login_record_failure();
+                    $error = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
+                }
             } else {
+                login_record_failure();
                 $error = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
             }
         } catch (\PDOException $e) {
-            $error = 'حدث خطأ في قاعدة البيانات: ' . $e->getMessage();
+            error_log('Login DB: ' . $e->getMessage());
+            $error = 'حدث خطأ. حاول لاحقاً.';
         }
     } else {
         $error = 'الرجاء إدخال جميع الحقول!';
+    }
     }
 }
 ?>
@@ -63,9 +90,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>تسجيل الدخول - PosUltra1</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -98,6 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- استمارة تسجيل الدخول -->
         <form action="login.php" method="POST" class="space-y-5">
+            <?php echo csrf_field(); ?>
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">اسم المستخدم</label>
                 <div class="relative">
